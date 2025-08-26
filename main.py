@@ -7,9 +7,15 @@ import urllib
 import random
 
 
+
+
 def main():
-    # Importa a base de contatos
+    # Importa a base de contatos e mídia
+    midia = r"C:\programacao\projetoMensagemZap\files\imgs\masterclass-01.jpg"
+
+
     contatos_df = pd.read_excel("teste.xlsx")
+    linkMasterclass = "https://www-zorzal-com-br.rds.land/masterclass"
 
     # Abre o navegador e acessa o WhatsApp Web
     navegador = abrir_navegador()
@@ -21,7 +27,7 @@ def main():
     aguardar_elemento(navegador, by=By.ID, value="pane-side")
 
     # Envia mensagens
-    enviar_mensagens(navegador, contatos_df)
+    enviar_mensagens(navegador, contatos_df, linkMasterclass, midia)
 
     print("Processo finalizado.")
     navegador.quit()
@@ -85,16 +91,50 @@ def numero_invalido(driver, timeout=10):
             time.sleep(0.5)  # aguarda meio segundo antes de tentar de novo
     return False
 
+def enviar_midia(driver, caminho_arquivo):
+    """
+    Anexa e envia uma mídia (imagem/vídeo) no chat aberto.
+    """
+    # 1. Clica no botão de clipe
+    botao_clipe = driver.find_element(By.XPATH, '//*[@id="main"]/footer/div[1]/div/span/div/div[2]/div/div[1]/button')
+    botao_clipe.click()
+    time.sleep(1)
+
+    # 2. Localiza o input type=file (aceita imagens/vídeos) e envia o caminho do arquivo
+    input_file = driver.find_element(By.CSS_SELECTOR, "input[accept*='image']")
+    input_file.send_keys(caminho_arquivo)
+    time.sleep(3)
+
+    # 3. Envia a imagem
+    botao_enviar = driver.find_element(By.XPATH, '//*[@id="app"]/div[1]/div[3]/div/div[2]/div[2]/span/div/div/div/div[2]/div/div[2]/div[2]/div/div/span')   
+    botao_enviar.click()
+
+def enviar_texto_chat(driver):
+    """
+    Função para enviar apenas a mensagem de texto no chat atual.
+    Descomente a chamada a esta função se quiser enviar somente texto.
+    Comente se quiser enviar apenas imagem com legenda.
+    """
+    try:
+        caixa_texto = driver.find_element(
+            By.XPATH, '//*[@id="main"]/footer/div[1]/div/span/div/div[2]/div/div[3]/div/p/span'
+        )
+        caixa_texto.send_keys(Keys.ENTER)
+    except Exception as e:
+        print(f"Erro ao enviar mensagem de texto: {e}")
 
 
 
-def enviar_mensagens(navegador, contatos_df):
-    for i, mensagem in enumerate(contatos_df['Mensagem']):
+def enviar_mensagens(navegador, contatos_df, linkMasterclass, midia):
+    for i in range(len(contatos_df)):
         nome = contatos_df.loc[i, "Nome"]
         numero = contatos_df.loc[i, "Número"]
-        texto = urllib.parse.quote(f"Olá {nome}. A automatização funcionou!")
+
+        texto = urllib.parse.quote(
+            f"Bom dia {nome}! Aqui está o link da Masterclass, aproveite enquanto ainda está aberta!\n{linkMasterclass}"
+        )
         link = f"https://web.whatsapp.com/send?phone={numero}&text={texto}"
-        
+
         navegador.get(link)
         aguardar_elemento(navegador, by=By.ID, value="pane-side")
         time.sleep(5)
@@ -106,11 +146,11 @@ def enviar_mensagens(navegador, contatos_df):
             continue  # pula para o próximo contato
 
         try:
-            caixa_texto = navegador.find_element(
-                By.XPATH, '//*[@id="main"]/footer/div[1]/div/span/div/div[2]/div/div[3]/div/p/span'
-            )
-            caixa_texto.send_keys(Keys.ENTER)
-            print(f"Mensagem enviada para {nome} ({numero})")
+            enviar_midia(navegador, midia)
+            # caixa_texto = navegador.find_element(
+            #     By.XPATH, '//*[@id="main"]/footer/div[1]/div/span/div/div[2]/div/div[3]/div/p/span'
+            # )
+            # caixa_texto.send_keys(Keys.ENTER)
         except Exception as e:
             print(f"Erro ao enviar mensagem para {nome} ({numero}): {e}")
         

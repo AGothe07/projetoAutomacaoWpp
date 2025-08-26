@@ -2,3 +2,4 @@ pywhatkit
 pandas
 openpyxl
 selenium
+pillow
